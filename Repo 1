@@ -1,0 +1,92 @@
+from cryptography.fernet import Fernet
+import json
+import os
+
+# Generate key (Run once)
+def generate_key():
+    key = Fernet.generate_key()
+    with open("secret.key", "wb") as key_file:
+        key_file.write(key)
+
+# Load key
+def load_key():
+    return open("secret.key", "rb").read()
+
+# Encrypt password
+def encrypt_password(password):
+    key = load_key()
+    f = Fernet(key)
+    return f.encrypt(password.encode()).decode()
+
+# Decrypt password
+def decrypt_password(encrypted_password):
+    key = load_key()
+    f = Fernet(key)
+    return f.decrypt(encrypted_password.encode()).decode()
+
+# Save credentials
+def save_password(website, username, password):
+    encrypted_password = encrypt_password(password)
+
+    data = {}
+    if os.path.exists("passwords.json"):
+        with open("passwords.json", "r") as file:
+            data = json.load(file)
+
+    data[website] = {
+        "username": username,
+        "password": encrypted_password
+    }
+
+    with open("passwords.json", "w") as file:
+        json.dump(data, file, indent=4)
+
+    print("Password saved successfully!")
+
+# Retrieve credentials
+def get_password(website):
+    if not os.path.exists("passwords.json"):
+        print("No passwords stored.")
+        return
+
+    with open("passwords.json", "r") as file:
+        data = json.load(file)
+
+    if website in data:
+        username = data[website]["username"]
+        password = decrypt_password(data[website]["password"])
+
+        print("\nWebsite :", website)
+        print("Username:", username)
+        print("Password:", password)
+    else:
+        print("Website not found!")
+
+# Main Menu
+if not os.path.exists("secret.key"):
+    generate_key()
+
+while True:
+    print("\n===== PASSWORD MANAGER =====")
+    print("1. Store Password")
+    print("2. Retrieve Password")
+    print("3. Exit")
+
+    choice = input("Enter choice: ")
+
+    if choice == "1":
+        website = input("Website: ")
+        username = input("Username: ")
+        password = input("Password: ")
+        save_password(website, username, password)
+
+    elif choice == "2":
+        website = input("Website: ")
+        get_password(website)
+
+    elif choice == "3":
+        print("Exiting...")
+        break
+
+    else:
+        print("Invalid choice!")
